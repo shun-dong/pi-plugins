@@ -124,7 +124,7 @@ class Client:
         (self.agent/"models.json").write_text(json.dumps({"providers":{"local-chat":{
             "baseUrl":"https://review.test/v1","api":"openai-completions","apiKey":"offline-chat",
             "models":[{"id":"mock-chat"}]}}}))
-        graph=ROOT.parent/"pi-tree"
+        graph=ROOT.parent/"pi-graph"
         packages=([str(graph)] if graph.exists() else [])+[str(ROOT)]
         (self.agent/"settings.json").write_text(json.dumps(dict(defaultProvider="openai-codex",
             defaultModel="gpt-6.3-astra",packages=packages,transport="sse",

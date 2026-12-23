@@ -139,7 +139,7 @@ The tests use mock credentials and local servers. They do not need a paid model 
 | `relay_cli.py` | Cross-process HTTPS reuse, account isolation, early wake-up, interrupted streams, compaction, and continuation. |
 | `tui.py` | Terminal countdown, `/continue`, and `/tree` without intermediate errors. |
 
-The relay and terminal tests also load pi-graph if the sibling directory `../pi-tree` exists. The relay test switches to a custom OpenAI-compatible model. If `../pi-security/src/guardian/jev.js` exists, it exercises the installed Jev classifier against a mock TypeSafe endpoint with synthetic data.
+The relay and terminal tests also load pi-graph if the sibling directory `../pi-graph` exists. The relay test switches to a custom OpenAI-compatible model. If `../pi-security/src/guardian/jev.js` exists, it exercises the installed Jev classifier against a mock TypeSafe endpoint with synthetic data.
 
 ## Source guide
 

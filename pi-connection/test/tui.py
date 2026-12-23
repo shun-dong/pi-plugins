@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(dir=ROOT/"test") as d:
     key=base64.b64encode(b'{"https://api.openai.com/auth":{"chatgpt_account_id":"offline"}}').decode()
     (agent/"auth.json").write_text(json.dumps({"openai-codex":{"type":"oauth","access":"test."+key+".test",
         "refresh":"offline","expires":int(time.time()*1000)+3600000,"accountId":"offline"}}))
-    graph=ROOT.parent/"pi-tree"
+    graph=ROOT.parent/"pi-graph"
     packages=([str(graph)] if graph.exists() else [])+[str(ROOT)]
     (agent/"settings.json").write_text(json.dumps(dict(defaultProvider="openai-codex",defaultModel="gpt-6.3-astra",
         packages=packages,transport="sse",quietStartup=True)))
