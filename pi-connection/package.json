@@ -1,0 +1,21 @@
+{
+  "name": "pi-connection",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared HTTPS pools, isolated provider retries and interrupted-turn recovery for Pi",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "pi": {
+    "extensions": [
+      "./extension.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

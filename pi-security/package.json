@@ -1,0 +1,40 @@
+{
+  "name": "@kaelvio/pi-security",
+  "version": "0.6.1",
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./src/extension.js"
+    ]
+  },
+  "files": [
+    "src",
+    "README.md",
+    "ARCHITECTURE.md"
+  ],
+  "scripts": {
+    "test": "node --experimental-test-isolation=none --test"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.6.1",
+    "@earendil-works/pi-coding-agent": "1.6.1",
+    "@earendil-works/pi-tui": "1.6.1",
+    "typebox": "1.3.27"
+  },
+  "description": "A sandbox-first Linux execution broker for Pi with scoped file and network access, automatic review, and manual approval.",
+  "keywords": [
+    "pi-package",
+    "sandbox",
+    "bubblewrap",
+    "permissions"
+  ]
+}

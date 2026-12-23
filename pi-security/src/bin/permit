@@ -1,0 +1,93 @@
+#!/usr/bin/python3 -I
+"""Client for the current Bash tool's broker. No ambient socket or credentials."""
+import base64
+import fcntl
+import json
+import os
+import signal
+import sys
+import uuid
+
+
+def channel(name, mode):
+    # A revoked channel must fail instead of waiting for a relay that has exited.
+    flags = os.O_WRONLY if mode == 'wb' else os.O_RDONLY
+    fd = os.open('/dev/pi-permit/' + name, flags | os.O_NONBLOCK)
+    os.set_blocking(fd, True)
+    return os.fdopen(fd, mode, buffering=0 if mode == 'wb' else -1)
+
+
+def write_all(fd, data):
+    view = memoryview(data)
+    while view:
+        view = view[os.write(fd, view):]
+
+
+def main(words):
+    usage = ('Usage: permit [--reason TEXT] RESOURCE... -- PROGRAM [ARG...]\n'
+             '       permit [--reason TEXT] RESOURCE... -p RULE')
+    if words == ['--help']:
+        print(usage + '\n-p requests a reusable grant without running a command. Pass one quoted command or /regex/.\n'
+              'Resources: @file:/path, file:/path, net:host[:port], or host alone')
+        return 0
+    reason = ''
+    if words[:1] == ['--reason']:
+        if len(words) < 3:
+            raise ValueError(usage)
+        reason, words = words[1], words[2:]
+    sep = next((i for i, word in enumerate(words) if word in ('--', '-p')), -1)
+    if sep < 1 or sep + 1 >= len(words):
+        raise ValueError(usage)
+    resources = words[:sep]
+    propose = words[sep] == '-p'
+    if propose and len(words) != sep + 2:
+        raise ValueError('Pass one quoted rule to -p; do not combine it with -- PROGRAM')
+    if not os.path.isdir('/dev/pi-permit'):
+        raise ValueError('Broker unavailable (elevation disabled by approval deny, or not in a managed Bash call)')
+    data = sys.stdin.buffer.read(65537)
+    if propose and data:
+        raise ValueError('A command grant requires empty stdin')
+    if len(data) > 65536:
+        raise ValueError('permit accepts at most 64 KiB of UTF-8 stdin')
+    ident = uuid.uuid4().hex
+    request = dict(id=ident, resources=resources, cwd=os.getcwd(), reason=reason)
+    if propose:
+        request['proposal'] = words[sep+1]
+    else:
+        request.update(program=words[sep+1], argv=words[sep+2:], stdin=data.decode('utf-8'))
+    frame = json.dumps(request, ensure_ascii=False).encode() + b'\n'
+    if len(frame) > 512 * 1024:
+        raise ValueError('Request is too large')
+    with open('/dev/pi-permit/lock', 'rb') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with channel('request', 'wb') as req, channel('reply', 'rb') as reply:
+            write_all(req.fileno(), frame)
+            cancelling = False
+            while True:
+                line = reply.readline(256 * 1024)
+                if not line.endswith(b'\n'):
+                    raise ValueError('Broker disconnected')
+                msg = json.loads(line)
+                if msg['id'] != ident:
+                    continue
+                if cancelling:
+                    if msg.get('cancelled') is True:
+                        return 128 + signal.SIGPIPE
+                    continue
+                if 'exit' in msg:
+                    if 'error' in msg:
+                        print('permit: ' + msg['error'], file=sys.stderr)
+                    return msg['exit']
+                try:
+                    write_all(1 if 'out' in msg else 2, base64.b64decode(msg.get('out', msg.get('err')), validate=True))
+                except BrokenPipeError:
+                    # Keep the lock while draining already queued output. Do not
+                    # let a short reader cancel the next client's request.
+                    write_all(req.fileno(), json.dumps(dict(id=ident, cancel=True)).encode() + b'\n')
+                    cancelling = True
+
+
+try:
+    sys.exit(main(sys.argv[1:]))
+except (ValueError, OSError, KeyError) as error:
+    sys.exit('permit: ' + str(error))

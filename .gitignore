@@ -1,0 +1,25 @@
+# Node.js dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Python test environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/pi-connection/test/tmp*/
+
+# Local settings, backups, and logs
+.pi/
+.env
+.env.*
+!.env.example
+.backup/
+*.bak
+*.log
+
+# Desktop metadata
+.DS_Store
+Thumbs.db
